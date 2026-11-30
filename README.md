@@ -7,7 +7,37 @@ docctl-mcp checks a project folder against ISO 19650 naming rules and the docume
 
 Python · runs locally · no paid services.
 
-![Claude Desktop explaining the naming problems that docctl-mcp found](docs/images/claude-demo-answer.png)
+## How it works
+
+```mermaid
+flowchart LR
+    U(["👷 You<br/>'Which documents<br/>have problems?'"])
+    AI["🤖 AI assistant<br/>Claude Desktop or<br/>local Ollama model"]
+    M["⚙️ docctl-mcp<br/>MCP server"]
+    C1["📐 Naming check<br/>ISO 19650-style rules"]
+    C2["📋 Register check<br/>folder vs register"]
+    P[("📁 Project folder<br/>+ register.csv")]
+
+    U -- asks --> AI
+    AI -- picks a tool --> M
+    M --> C1
+    M --> C2
+    C1 --> P
+    C2 --> P
+    M -. results .-> AI
+    AI -. plain-language answer .-> U
+
+    classDef person fill:#F4F2ED,stroke:#D6A36B,color:#111B2A
+    classDef ai fill:#111B2A,stroke:#69CFC0,color:#F4F2ED
+    classDef server fill:#69CFC0,stroke:#111B2A,color:#111B2A
+    classDef check fill:#A9B99A,stroke:#111B2A,color:#111B2A
+    classDef data fill:#F4F2ED,stroke:#111B2A,color:#111B2A
+    class U person
+    class AI ai
+    class M server
+    class C1,C2 check
+    class P data
+```
 
 ## Why ISO 19650
 
@@ -41,7 +71,8 @@ Project-Originator-Volume-Level-Type-Role-Number_Revision.Extension
 
 ## Demo
 
-Claude Desktop chooses the tool, runs it against the project folder and explains the result:
+<details>
+<summary>📸 See it in action: Claude Desktop using docctl-mcp (3 screenshots)</summary>
 
 ![Claude calling the list_documents tool](docs/images/claude-demo-list-documents.png)
 
@@ -49,16 +80,20 @@ Claude Desktop chooses the tool, runs it against the project folder and explains
 
 ![Claude using check_naming on a single filename](docs/images/claude-demo-check-naming.png)
 
+</details>
+
 ## Architecture
 
 ```mermaid
 flowchart LR
+    DC(["👷 Document controller<br/>(human in the loop)"])
+
     subgraph Clients
         CD["Claude Desktop"]
         OA["Local Ollama agent<br/>(agent_mcp.py)"]
     end
 
-    subgraph Server["docctl-mcp server"]
+    subgraph Server["docctl-mcp server (read-only checks)"]
         S["server.py<br/>MCP tools"]
         R["register.py<br/>folder vs register"]
         N["naming.py<br/>rules engine"]
@@ -69,15 +104,40 @@ flowchart LR
         REG["register.csv"]
     end
 
+    subgraph Follow["Follow-up"]
+        J["jira_client.py<br/>(v0, run manually)"]
+        JC["Jira Cloud"]
+    end
+
+    DC -- asks --> CD
+    DC -- asks --> OA
     CD -- "MCP over stdio" --> S
     OA -- "MCP over stdio" --> S
     S --> R
     S --> N
     R --> N
-    S --> D
-    R --> REG
+    S -- reads --> D
+    R -- reads --> REG
+    CD -. "answer + suggested fixes" .-> DC
+    DC -- "fixes files" --> D
+    DC -- "updates register" --> REG
+    DC -- "decides what needs a ticket" --> J
+    J -- "REST API" --> JC
+    S -. "planned v1: audit results to tickets" .-> J
 
-    J["jira_client.py<br/>(v0, standalone)"] -- "REST API" --> JC["Jira Cloud"]
+    classDef person fill:#F4F2ED,stroke:#D6A36B,color:#111B2A
+    classDef ai fill:#111B2A,stroke:#69CFC0,color:#F4F2ED
+    classDef server fill:#69CFC0,stroke:#111B2A,color:#111B2A
+    classDef data fill:#F4F2ED,stroke:#111B2A,color:#111B2A
+    classDef follow fill:#A9B99A,stroke:#111B2A,color:#111B2A
+    class DC person
+    class CD,OA ai
+    class S,R,N server
+    class D,REG data
+    class J,JC follow
+```
+
+docctl-mcp only reads and reports. A person always decides what to fix and what becomes a Jira ticket.
 ```
 
 The code has three layers, each with one job:
