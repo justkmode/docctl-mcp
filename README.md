@@ -7,6 +7,12 @@ docctl-mcp checks a project folder against ISO 19650 naming rules and the docume
 
 Python · runs locally · no paid services.
 
+![Claude Desktop explaining the naming problems that docctl-mcp found](docs/images/claude-demo-answer.png)
+
+## Why ISO 19650
+
+ISO 19650 is the international standard for managing information on building projects with BIM (Building Information Modelling). One of its basic ideas: every document gets a structured name, so everyone on the project can see at a glance what a file is, who made it and which revision it is. docctl-mcp checks file names against an ISO 19650-style naming convention.
+
 ## The problem
 
 On construction projects, document control is mostly manual work. A document controller checks hundreds of files by hand:
@@ -169,3 +175,4 @@ Python 3.12 · MCP Python SDK v2 · uv · pytest · ruff · GitHub Actions · Ol
 ## About
 
 Built by [Justyna Krokowska](https://github.com/justkmode), Cloud & Automation Engineer, as a bridge between document control in construction and AI-powered automation.
+It grew out of [document-control-automated](https://github.com/justkmode/document-control-automated), my first Python script for scanning project folders and checking PDF information.
