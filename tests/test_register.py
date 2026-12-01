@@ -12,7 +12,7 @@ ALL_GOOD = [
     "NVN-JKR-ZZ-RF-DR-A-0003_P01.pdf",
 ]
 
-EMPTY = {"not_in_register": [], "missing_files": [], "revision_mismatch": []}
+EMPTY = {"not_in_register": [], "missing_files": [], "revision_mismatch": [], "duplicate_revisions": []}
 
 
 def test_everything_matches():
@@ -47,3 +47,14 @@ def test_load_register_reads_sample_csv():
     register = load_register("sample_project/register.csv")
     assert register["NVN-JKR-ZZ-00-DR-A-0001"]["revision"] == "P01"
     assert register["NVN-JKR-ZZ-ZZ-DR-A-0004"]["revision"] == "P03"
+
+
+def test_two_revisions_of_same_document_in_folder():
+    # Real life: P02 arrived, but the old P01 was never removed.
+    # Someone could build from the old drawing -> we must report it.
+    files = ["NVN-JKR-ZZ-00-DR-A-0001_P01.pdf",
+             "NVN-JKR-ZZ-00-DR-A-0001_P02.pdf"] + ALL_GOOD[1:]
+    result = compare_folder_to_register(files, REGISTER)
+    assert result["duplicate_revisions"] == [
+        {"doc_number": "NVN-JKR-ZZ-00-DR-A-0001", "revisions": ["P01", "P02"]}
+    ]

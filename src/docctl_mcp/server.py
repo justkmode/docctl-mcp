@@ -36,7 +36,7 @@ def list_documents(only_problems: bool = False) -> list[dict]:
 
 @mcp.tool()
 def audit_folder() -> dict:
-    """Audit the whole project folder: naming problems, files missing from the register, register entries without a file, and revision mismatches."""
+    """Audit the whole project folder: naming problems, files missing from the register, register entries without a file, revision mismatches, and drawings that are in the folder in more than one revision."""
     filenames = []
     naming_issues = []
     for f in sorted(DOCS.iterdir()):
@@ -53,6 +53,7 @@ def audit_folder() -> dict:
         "not_in_register": comparison["not_in_register"],
         "missing_files": comparison["missing_files"],
         "revision_mismatch": comparison["revision_mismatch"],
+        "duplicate_revisions": comparison["duplicate_revisions"],
 }
 
 
