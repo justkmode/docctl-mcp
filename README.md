@@ -1,4 +1,4 @@
-# docctl-mcp
+# DocCtl - Document Assistant
 
 [![CI](https://github.com/justkmode/docctl-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/justkmode/docctl-mcp/actions/workflows/ci.yml)
 
