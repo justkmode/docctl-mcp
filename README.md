@@ -7,6 +7,8 @@ docctl-mcp checks a project folder against ISO 19650 naming rules and the docume
 
 Python · runs locally · no paid services.
 
+![Claude's answer: naming problems with suggested fixes](docs/images/claude-demo-answer.png)
+
 ## How it works
 
 ```mermaid
@@ -51,6 +53,7 @@ On construction projects, document control is mostly manual work. A document con
 - **Unregistered files:** a drawing is in the folder, but nobody added it to the register
 - **Missing files:** the register lists a drawing that isn't in the folder
 - **Revision mismatches:** the register says `P01`, the file says `P02`, and someone builds from the wrong drawing
+- **Duplicate revisions:** `P01` and `P02` of the same drawing sit side by side in the folder
 
 These mistakes are easy to make, slow to find and expensive on site.
 
@@ -59,7 +62,7 @@ These mistakes are easy to make, slow to find and expensive on site.
 docctl-mcp automates these checks and lets AI assistants use them as tools:
 
 1. **Checks names** against the ISO 19650-style convention and explains exactly which field is wrong.
-2. **Compares the folder with the register** and finds unregistered files, missing files and revision mismatches.
+2. **Compares the folder with the register** and finds unregistered files, missing files, revision mismatches and duplicate revisions.
 3. **Gives the results to an AI client** (Claude Desktop or a local Ollama model), which picks the right tool and explains the answer in plain language.
 
 The naming convention:
@@ -72,11 +75,9 @@ Project-Originator-Volume-Level-Type-Role-Number_Revision.Extension
 ## Demo
 
 <details>
-<summary>📸 See it in action: Claude Desktop using docctl-mcp (3 screenshots)</summary>
+<summary>📸 More screenshots: how Claude Desktop picks the tools</summary>
 
 ![Claude calling the list_documents tool](docs/images/claude-demo-list-documents.png)
-
-![Claude's answer: naming problems with suggested fixes](docs/images/claude-demo-answer.png)
 
 ![Claude using check_naming on a single filename](docs/images/claude-demo-check-naming.png)
 
@@ -138,7 +139,6 @@ flowchart LR
 ```
 
 docctl-mcp only reads and reports. A person always decides what to fix and what becomes a Jira ticket.
-```
 
 The code has three layers, each with one job:
 
@@ -152,7 +152,7 @@ The code has three layers, each with one job:
 | --- | --- |
 | `check_naming` | Checks one filename and lists every field that breaks the convention |
 | `list_documents` | Lists all documents in the folder with their naming result (optionally only the problems) |
-| `audit_folder` | Full audit in one call: naming problems, files not in the register, register entries without a file, and revision mismatches |
+| `audit_folder` | Full audit in one call: naming problems, files not in the register, register entries without a file, revision mismatches and duplicate revisions |
 
 ## How to run it
 
@@ -224,7 +224,7 @@ v0 is a proof of connection. Every run creates a new issue, which v1 will fix.
 - [x] Local Ollama agent over MCP, fully offline
 - [x] CI with GitHub Actions
 - [x] Jira v0: create an issue via REST API
-- [ ] **Jira v1, idempotent:** search for an open issue first and only create one if none exists, so repeated audits don't make duplicate tickets
+- [x] **Jira v1, idempotent:** search for an open issue first and only create one if none exists, so repeated audits don't make duplicate tickets
 - [ ] **n8n scheduled audit:** run `audit_folder` every night and write the results to Notion and Jira
 - [ ] **Model evaluation:** compare local models (Ollama + Hugging Face) on choosing the right tool and getting the answer right
 
