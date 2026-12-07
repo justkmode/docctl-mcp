@@ -238,6 +238,10 @@ v0 is a proof of connection. Every run creates a new issue, which v1 will fix.
 - [x] CI with GitHub Actions
 - [x] Jira v0: create an issue via REST API
 - [x] **Jira v1, idempotent:** search for an open issue first and only create one if none exists, so repeated audits don't make duplicate tickets
+- [x] **Duplicate revisions:** report a drawing that is in the folder in more than one revision
+- [x] **Friendly error messages:** plain-language explanations for badly structured filenames
+- [x] **Any project folder:** choose the project with `DOCCTL_PROJECT`
+- [x] **Real folders:** ignore system files (Thumbs.db, desktop.ini, Office lock files) and sub-folders; accept `.PDF`; recognise Windows copies like `(1)`
 - [ ] **n8n scheduled audit:** run `audit_folder` every night and write the results to Notion and Jira
 - [ ] **Model evaluation:** compare local models (Ollama + Hugging Face) on choosing the right tool and getting the answer right
 
@@ -248,4 +252,4 @@ Python 3.12 · MCP Python SDK v2 · uv · pytest · ruff · GitHub Actions · Ol
 ## About
 
 Built by [Justyna Krokowska](https://github.com/justkmode), Cloud & Automation Engineer, as a bridge between document control in construction and AI-powered automation.
-It grew out of [document-control-automated](https://github.com/justkmode/document-control-automated), my first Python script for scanning project folders and checking PDF information.
+It grew out of [document-control-automated](https://github.com/justkmode/document-control-automated), my first Python script for scanning project folders and checking PDF information.

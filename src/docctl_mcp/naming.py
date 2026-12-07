@@ -27,6 +27,11 @@ def parse_filename(filename: str) -> DocName:
     if "." not in filename:
         raise ValueError("No file extension found (e.g. .pdf)")
     stem, extension = filename.rsplit(".", 1)
+    extension = extension.lower()  # ".PDF" from a scanner is still a PDF
+
+    # A Windows copy looks like "..._P01 (1).pdf" -> say what it is
+    if re.search(r" \(\d+\)$", stem):
+        raise ValueError("Looks like a copy made by Windows ('(1)' at the end) - remove the copy or rename it")
 
     # Step 2: split off the revision -> "NVN-JKR-ZZ-00-DR-A-0001" and "P01"
     #   There must be exactly ONE "_", right before the revision.

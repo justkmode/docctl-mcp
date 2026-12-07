@@ -1,7 +1,7 @@
 """docctl-mcp: an MCP server that audits construction document folders."""
 from mcp.server.mcpserver import MCPServer
 
-from docctl_mcp.config import project_paths
+from docctl_mcp.config import document_files, project_paths
 from docctl_mcp.naming import check_naming as _check_naming
 from docctl_mcp.register import compare_folder_to_register, load_register
 
@@ -22,7 +22,7 @@ def list_documents(only_problems: bool = False) -> list[dict]:
     Set only_problems=True to return only non-compliant files."""
     documents, _ = project_paths()  # which project? decided in config.py
     results = []
-    for f in sorted(documents.iterdir()):
+    for f in document_files(documents):  # skips system files and sub-folders
         errors = _check_naming(f.name)
         if only_problems and not errors:
             continue
@@ -35,7 +35,7 @@ def audit_folder() -> dict:
     documents, register_file = project_paths()  # which project? decided in config.py
     filenames = []
     naming_issues = []
-    for f in sorted(documents.iterdir()):
+    for f in document_files(documents):  # skips system files and sub-folders
         filenames.append(f.name)
         errors = _check_naming(f.name)
         if errors:
@@ -55,4 +55,4 @@ def audit_folder() -> dict:
 
 
 if __name__ == "__main__":
-    mcp.run()
+    mcp.run()

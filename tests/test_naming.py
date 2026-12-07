@@ -78,3 +78,14 @@ def test_missing_field_says_how_many_found():
     # Only 6 fields -> the message should say how many it found
     errors = check_naming("NVN-JKR-00-DR-A-0001_P01.pdf")
     assert any("found 6" in e for e in errors)
+
+
+def test_uppercase_extension_is_accepted():
+    # Windows and scanners often save ".PDF" - that is still a valid PDF
+    assert check_naming("NVN-JKR-ZZ-00-DR-A-0001_P01.PDF") == []
+
+
+def test_windows_copy_gets_a_clear_message():
+    # "(1)" at the end = Windows made a copy -> say that, not "revision does not match"
+    errors = check_naming("NVN-JKR-ZZ-00-DR-A-0001_P01 (1).pdf")
+    assert any("copy" in e.lower() for e in errors)

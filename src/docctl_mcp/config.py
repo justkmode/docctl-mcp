@@ -23,3 +23,25 @@ def project_paths() -> tuple[Path, Path]:
     if not register.is_file():
         raise ValueError(f"No 'register.csv' found in {root}")
     return documents, register
+
+
+# Files that Windows, Mac or Office create by themselves - never project documents
+SYSTEM_FILES = {"thumbs.db", "desktop.ini", ".ds_store"}
+
+
+def document_files(documents: Path) -> list[Path]:
+    """The files in the documents folder that are real project documents.
+
+    Skips sub-folders, system files (Thumbs.db, desktop.ini, .DS_Store),
+    Office lock files (~$...) and hidden files (.something).
+    Sub-folders are not checked yet - only the top level of documents/.
+    """
+    files = []
+    for f in sorted(documents.iterdir()):
+        name = f.name.lower()
+        if not f.is_file():
+            continue  # a folder, not a document
+        if name in SYSTEM_FILES or name.startswith(("~$", ".")):
+            continue  # made by the computer, not by a person
+        files.append(f)
+    return files
