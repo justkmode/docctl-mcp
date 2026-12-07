@@ -23,20 +23,28 @@ class DocName:
 
 def parse_filename(filename: str) -> DocName:
     # Step 1: split off the extension -> "NVN-JKR-ZZ-00-DR-A-0001_P01" and "pdf"
+    #   No "." at all? Say it in plain words instead of crashing on the split.
+    if "." not in filename:
+        raise ValueError("No file extension found (e.g. .pdf)")
     stem, extension = filename.rsplit(".", 1)
 
     # Step 2: split off the revision -> "NVN-JKR-ZZ-00-DR-A-0001" and "P01"
+    #   There must be exactly ONE "_", right before the revision.
+    underscores = stem.count("_")
+    if underscores == 0:
+        raise ValueError("No revision found: add _ and a revision before the extension, e.g. _P01")
+    if underscores > 1:
+        raise ValueError(f"Found {underscores} '_' - expected exactly one, just before the revision (e.g. _P01)")
     doc_part, revision = stem.split("_")
 
     # Step 3: split into the 7 fields -> ["NVN", "JKR", "ZZ", "00", "DR", "A", "0001"]
     fields = doc_part.split("-")
 
-    # Step 4 (YOUR TURN): if fields does not have exactly 7 items,
-    # raise ValueError("Expected 7 fields")
+    # Step 4: exactly 7 fields, and tell the user how many we actually found
     if len(fields) != 7:
-        raise ValueError("Expected 7 fields")
+        raise ValueError(f"Expected 7 fields separated by '-', found {len(fields)}")
 
-    # Step 5 (YOUR TURN): return DocName(...) with all 9 values
+    # Step 5: return DocName(...) with all 9 values
     return DocName(
         project=fields[0],
         originator=fields[1],
@@ -62,11 +70,11 @@ ALLOWED = {"doc_type": DOC_TYPES, "role": ROLES, "extension": EXTENSIONS}
 
 
 def check_naming(filename: str) -> list[str]:
-    # 1. Try to take the name apart. Garbage -> one friendly error, no crash.
+    # 1. Try to take the name apart. Garbage -> one friendly error + an example, no crash.
     try:
         doc = parse_filename(filename)
     except ValueError as exc:
-        return [f"Wrong structure ({exc}). Expected 7 fields like NVN-JKR-ZZ-00-DR-A-0001_P01.pdf"]
+        return [f"{exc}. Example of a correct name: NVN-JKR-ZZ-00-DR-A-0001_P01.pdf"]
 
     # 2. Check every field against its rule, collect ALL problems.
     errors = []

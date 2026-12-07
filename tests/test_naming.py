@@ -51,3 +51,30 @@ def test_garbage_name_does_not_crash():
 def test_bad_extension():
     errors = check_naming("NVN-JKR-ZZ-00-DR-A-0001_P01.exe")
     assert any("extension" in e.lower() for e in errors)
+
+
+def test_no_extension_gives_friendly_message():
+    # Before: "not enough values to unpack" -> now it should mention "extension"
+    errors = check_naming("NVN-JKR-ZZ-00-DR-A-0001_P01")
+    assert any("extension" in e.lower() for e in errors)
+    assert not any("unpack" in e for e in errors)
+
+
+def test_no_revision_gives_friendly_message():
+    # No "_" before the revision -> should say "revision"
+    errors = check_naming("NVN-JKR-ZZ-00-DR-A-0001.pdf")
+    assert any("revision" in e.lower() for e in errors)
+    assert not any("unpack" in e for e in errors)
+
+
+def test_extra_underscore_gives_friendly_message():
+    # "_old" at the end -> too many "_"
+    errors = check_naming("NVN-JKR-ZZ-00-DR-A-0001_P01_old.pdf")
+    assert any("_" in e for e in errors)
+    assert not any("unpack" in e for e in errors)
+
+
+def test_missing_field_says_how_many_found():
+    # Only 6 fields -> the message should say how many it found
+    errors = check_naming("NVN-JKR-00-DR-A-0001_P01.pdf")
+    assert any("found 6" in e for e in errors)
