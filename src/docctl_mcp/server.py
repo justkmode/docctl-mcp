@@ -1,15 +1,9 @@
 """docctl-mcp: an MCP server that audits construction document folders."""
-from pathlib import Path
-
 from mcp.server.mcpserver import MCPServer
 
+from docctl_mcp.config import project_paths
 from docctl_mcp.naming import check_naming as _check_naming
 from docctl_mcp.register import compare_folder_to_register, load_register
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2] / "sample_project"
-DOCS = PROJECT_ROOT / "documents"
-
-REGISTER = PROJECT_ROOT / "register.csv"
 
 mcp = MCPServer("docctl", version="0.1.0")
 
@@ -26,8 +20,9 @@ def check_naming(filename: str) -> dict:
 def list_documents(only_problems: bool = False) -> list[dict]:
     """List all documents in the project folder with their naming check result.
     Set only_problems=True to return only non-compliant files."""
+    documents, _ = project_paths()  # which project? decided in config.py
     results = []
-    for f in sorted(DOCS.iterdir()):
+    for f in sorted(documents.iterdir()):
         errors = _check_naming(f.name)
         if only_problems and not errors:
             continue
@@ -37,15 +32,16 @@ def list_documents(only_problems: bool = False) -> list[dict]:
 @mcp.tool()
 def audit_folder() -> dict:
     """Audit the whole project folder: naming problems, files missing from the register, register entries without a file, revision mismatches, and drawings that are in the folder in more than one revision."""
+    documents, register_file = project_paths()  # which project? decided in config.py
     filenames = []
     naming_issues = []
-    for f in sorted(DOCS.iterdir()):
+    for f in sorted(documents.iterdir()):
         filenames.append(f.name)
         errors = _check_naming(f.name)
         if errors:
             naming_issues.append({"filename": f.name, "errors": errors})
         
-    register = load_register(REGISTER)
+    register = load_register(register_file)
     comparison = compare_folder_to_register(filenames, register)
 
     return {

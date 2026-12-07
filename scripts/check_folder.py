@@ -1,7 +1,7 @@
-from pathlib import Path
-
+from docctl_mcp.config import project_paths
 from docctl_mcp.naming import check_naming
 
-for f in Path("sample_project/documents").iterdir():
+# Same project folder as the MCP server: DOCCTL_PROJECT, or the sample project
+documents, _ = project_paths()
+for f in sorted(documents.iterdir()):
     print(f.name, check_naming(f.name))
-    

@@ -181,6 +181,19 @@ The repo includes a sample project (`sample_project/`) with 21 files and a regis
 }
 ```
 
+**Use your own project:** by default DocCtl audits the sample project. To audit a real project, point the environment variable `DOCCTL_PROJECT` at a folder that contains a `documents/` folder and a `register.csv`. In Claude Desktop, add it to the config above:
+
+```json
+"env": { "DOCCTL_PROJECT": "C:/path/to/your/project" }
+```
+
+For a quick check in PowerShell:
+
+```powershell
+$env:DOCCTL_PROJECT = "C:\path\to\your\project"
+uv run python scripts/check_folder.py
+```
+
 **Fully offline with Ollama:** run `ollama serve` with the `qwen2.5:3b` model pulled, then:
 
 ```bash
