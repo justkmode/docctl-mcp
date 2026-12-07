@@ -7,8 +7,6 @@ docctl-mcp checks a project folder against ISO 19650 naming rules and the docume
 
 Python · runs locally · no paid services.
 
-![Claude's answer: naming problems with suggested fixes](docs/images/claude-demo-answer.png)
-
 ## How it works
 
 ```mermaid
@@ -75,9 +73,11 @@ Project-Originator-Volume-Level-Type-Role-Number_Revision.Extension
 ## Demo
 
 <details>
-<summary>📸 More screenshots: how Claude Desktop picks the tools</summary>
+<summary>📸 See it in action: Claude Desktop using docctl-mcp (3 screenshots)</summary>
 
 ![Claude calling the list_documents tool](docs/images/claude-demo-list-documents.png)
+
+![Claude's answer: naming problems with suggested fixes](docs/images/claude-demo-answer.png)
 
 ![Claude using check_naming on a single filename](docs/images/claude-demo-check-naming.png)
 
