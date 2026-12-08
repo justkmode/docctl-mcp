@@ -153,6 +153,7 @@ The code has three layers, each with one job:
 | `check_naming` | Checks one filename and lists every field that breaks the convention |
 | `list_documents` | Lists all documents in the folder with their naming result (optionally only the problems) |
 | `audit_folder` | Full audit in one call: naming problems, files not in the register, register entries without a file, revision mismatches and duplicate revisions |
+| `cde_document_list` | Document list across the CDE states WIP, SHARED and PUBLISHED: one row per document with its revision in each state, the register revision and findings |
 
 ## How to run it
 
@@ -193,6 +194,23 @@ For a quick check in PowerShell:
 $env:DOCCTL_PROJECT = "C:\path\to\your\project"
 uv run python scripts/check_folder.py
 ```
+
+**CDE states (WIP / SHARED / PUBLISHED):** put the documents in `documents/WIP`, `documents/SHARED` and `documents/PUBLISHED`, and ask for the document list (`cde_document_list`). A document's number (its name without the revision) is its identity, so `..._P03` in WIP, `..._P02` in SHARED and `..._C01` in PUBLISHED become one row. Try it with the included example:
+
+```powershell
+$env:DOCCTL_PROJECT = "sample_project_cde"
+```
+
+| Doc number | Title | WIP | SHARED | PUBLISHED | Register | Findings |
+|---|---|---|---|---|---|---|
+| NVN-JKR-ZZ-00-DR-A-0001 | Ground floor plan | P03 | P02 | C01 | C01 | ✓ |
+| NVN-JKR-ZZ-01-DR-A-0002 | First floor plan | | C01 | | P01 | C revision in SHARED · register says P01 |
+| NVN-JKR-ZZ-02-DR-A-0004 | | P01 | | | | Only in WIP, not shared yet |
+| NVN-JKR-ZZ-RF-DR-A-0003 | Roof plan | | | P02 | P02 | P revision in PUBLISHED |
+| NVN-JKR-ZZ-ZZ-DR-A-0005 | Facade detail | | | | P01 | In the register, but no file |
+| – | Section sketch v2.pdf | ✓ | | | | Name does not follow the convention |
+
+Every file is listed, also sketches in WIP with a free name, so the list gives a full overview.
 
 **Fully offline with Ollama:** run `ollama serve` with the `qwen2.5:3b` model pulled, then:
 
@@ -242,6 +260,8 @@ v0 is a proof of connection. Every run creates a new issue, which v1 will fix.
 - [x] **Friendly error messages:** plain-language explanations for badly structured filenames
 - [x] **Any project folder:** choose the project with `DOCCTL_PROJECT`
 - [x] **Real folders:** ignore system files (Thumbs.db, desktop.ini, Office lock files) and sub-folders; accept `.PDF`; recognise Windows copies like `(1)`
+- [x] **CDE states:** one document list across WIP, SHARED and PUBLISHED (P revisions shared, C revisions published)
+- [ ] **Status codes:** check S/A status codes against P/C revisions
 - [ ] **n8n scheduled audit:** run `audit_folder` every night and write the results to Notion and Jira
 - [ ] **Model evaluation:** compare local models (Ollama + Hugging Face) on choosing the right tool and getting the answer right
 

@@ -4,6 +4,8 @@ from mcp.server.mcpserver import MCPServer
 from docctl_mcp.config import document_files, project_paths
 from docctl_mcp.naming import check_naming as _check_naming
 from docctl_mcp.register import compare_folder_to_register, load_register
+from docctl_mcp.states import document_list as _document_list
+from docctl_mcp.states import scan_states
 
 mcp = MCPServer("docctl", version="0.1.0")
 
@@ -52,6 +54,16 @@ def audit_folder() -> dict:
         "duplicate_revisions": comparison["duplicate_revisions"],
 }
 
+
+
+@mcp.tool()
+def cde_document_list() -> list[dict]:
+    """Document list across the CDE states WIP, SHARED and PUBLISHED (folders inside documents/).
+    One row per document: its revision in each state, the register revision, and findings
+    such as a P revision in PUBLISHED, a C revision in SHARED or a document that is only in WIP.
+    Every file is listed, also files whose name does not follow the naming convention."""
+    documents, register_file = project_paths()  # which project? decided in config.py
+    return _document_list(scan_states(documents), load_register(register_file))
 
 
 if __name__ == "__main__":
