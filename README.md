@@ -7,6 +7,8 @@ docctl-mcp checks a project folder against ISO 19650 naming rules and the docume
 
 Python · runs locally · no paid services.
 
+**[▶ Live demo](https://justkmode.github.io/docctl-mcp/demo/)** — dashboard and document list with real results from the sample projects.
+
 ## How it works
 
 ```mermaid
@@ -261,6 +263,7 @@ v0 is a proof of connection. Every run creates a new issue, which v1 will fix.
 - [x] **Any project folder:** choose the project with `DOCCTL_PROJECT`
 - [x] **Real folders:** ignore system files (Thumbs.db, desktop.ini, Office lock files) and sub-folders; accept `.PDF`; recognise Windows copies like `(1)`
 - [x] **CDE states:** one document list across WIP, SHARED and PUBLISHED (P revisions shared, C revisions published)
+- [x] **Demo page:** dashboard and CDE document list on GitHub Pages (`docs/demo/`), data exported by `scripts/export_demo.py`
 - [ ] **Status codes:** check S/A status codes against P/C revisions
 - [ ] **n8n scheduled audit:** run `audit_folder` every night and write the results to Notion and Jira
 - [ ] **Model evaluation:** compare local models (Ollama + Hugging Face) on choosing the right tool and getting the answer right

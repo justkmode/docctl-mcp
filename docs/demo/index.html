@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocCtl demo · Document Assistant</title>
+<style>
+  /* Palette: navy, teal, sage, ochre, warm white */
+  :root { --navy:#111B2A; --navy-2:#1B2838; --teal:#69CFC0; --sage:#A9B99A; --ochre:#D6A36B; --warm:#F4F2ED; --ink:#1E2A36; --muted:#5B6672; --line:#DDD8CE; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--warm); line-height:1.5; }
+  a { color: inherit; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* Dark hero */
+  header { background: var(--navy); color: var(--warm); padding: 56px 0 48px; }
+  .eyebrow { font-family: ui-monospace, Consolas, monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
+  h1 { font-size: 40px; font-weight: 600; margin: 8px 0 8px; }
+  .lead { max-width: 640px; color: #C9D3DC; font-size: 18px; margin: 0 0 20px; }
+  .badge { display:inline-block; border:1px solid #33475B; border-radius: 999px; padding: 4px 12px; font-size: 13px; color:#C9D3DC; margin: 0 8px 8px 0; }
+  .badge b { color: var(--teal); font-weight: 600; }
+
+  /* Light editorial sections */
+  section { padding: 40px 0 8px; }
+  h2 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .card .num { font-size: 34px; font-weight: 600; }
+  .card .label { color: var(--muted); font-size: 14px; }
+  .bar-wrap { background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 16px; }
+
+  /* Document list */
+  .filters { display:flex; flex-wrap:wrap; gap:8px; margin: 0 0 12px; }
+  .filters button { font: inherit; font-size: 14px; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius: 999px; padding: 6px 14px; cursor:pointer; }
+  .filters button[aria-pressed="true"] { background: var(--navy); color: var(--warm); border-color: var(--navy); }
+  .table-scroll { overflow-x:auto; background:#fff; border:1px solid var(--line); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align:left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  tr:last-child td { border-bottom: none; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; white-space: nowrap; }
+  .rev { display:inline-block; min-width: 38px; text-align:center; border-radius: 6px; padding: 1px 6px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .rev.p { background:#E7ECE1; color:#3D4A33; }
+  .rev.c { background:#DDF3EF; color:#1F5A52; }
+  .rev.x { background:#EFEDE8; color:var(--muted); }
+  .finding { display:block; border-left: 3px solid var(--ochre); padding-left: 8px; margin: 2px 0; }
+  .finding.info { border-color: #8FA7BD; color: var(--muted); }
+  .ok { color:#2F7A6E; font-weight:600; }
+
+  /* Naming issues */
+  details { background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 8px; }
+  summary { cursor:pointer; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+  details p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+
+  footer { background: var(--navy); color:#C9D3DC; margin-top: 48px; padding: 28px 0; font-size: 14px; }
+  footer b { color: var(--teal); }
+  @media (max-width: 600px) { h1 { font-size: 30px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Demo · ISO 19650 document control</div>
+    <h1>DocCtl — Document Assistant</h1>
+    <p class="lead">An AI document controller for construction projects. It checks file names against ISO 19650-style rules and compares the project folders with the document register.</p>
+    <span class="badge">Sample data · <b>real results</b> from the DocCtl engine</span>
+    <span class="badge" id="generated"></span>
+    <span class="badge"><a href="https://github.com/justkmode/docctl-mcp">View the code on GitHub</a></span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>Overview</h2>
+    <p class="sub">Two sample projects: one flat folder for naming checks, one with WIP / SHARED / PUBLISHED folders.</p>
+    <div class="cards" id="cards"></div>
+    <div class="bar-wrap">
+      <div class="label" style="color:var(--muted);font-size:14px;margin-bottom:8px">Files per CDE state</div>
+      <svg id="bars" width="100%" height="150" role="img" aria-label="Files per CDE state"></svg>
+    </div>
+  </section>
+
+  <section>
+    <h2>Document list across CDE states</h2>
+    <p class="sub">One row per document. The document number (the name without the revision) is its identity, so the same drawing in WIP, SHARED and PUBLISHED is one row.</p>
+    <div class="filters" id="filters">
+      <button type="button" data-filter="all" aria-pressed="true">All documents</button>
+      <button type="button" data-filter="findings" aria-pressed="false">Only findings</button>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Document</th><th>WIP</th><th>Shared</th><th>Published</th><th>Register</th><th>Findings</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Naming check</h2>
+    <p class="sub" id="naming-sub"></p>
+    <div id="issues"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><b>Human in the loop.</b> DocCtl only reads and reports. A person always decides what to fix and what becomes a Jira ticket.</div>
+</footer>
+
+<script src="data.js"></script>
+<script>
+  const data = window.DOCCTL_DATA;
+  const el = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  el("generated").textContent = "Exported " + data.generated;
+
+  // KPI cards
+  const n = data.naming, cde = data.cde;
+  const pct = Math.round((n.compliant / n.total) * 100);
+  const cards = [
+    [n.total, "files checked"],
+    [pct + "%", "names follow the convention"],
+    [cde.rows.length, "documents in the CDE list"],
+    [cde.with_findings, "documents with findings"],
+  ];
+  el("cards").innerHTML = cards.map(([num, label]) =>
+    `<div class="card"><div class="num">${num}</div><div class="label">${label}</div></div>`).join("");
+
+  // Bar chart: files per state (plain SVG, no library)
+  const states = Object.entries(cde.counts);
+  const max = Math.max(...states.map(([, v]) => v), 1);
+  const colors = { WIP: "#A9B99A", SHARED: "#69CFC0", PUBLISHED: "#111B2A" };
+  el("bars").innerHTML = states.map(([state, count], i) => {
+    const y = 10 + i * 44, w = Math.max(4, (count / max) * 60);
+    return `<text x="0" y="${y + 18}" font-size="13" fill="#5B6672">${state}</text>
+            <rect x="100" y="${y}" width="${w}%" height="26" rx="6" fill="${colors[state]}"></rect>
+            <text x="100" dx="${8}" y="${y + 18}" font-size="13" fill="${state === "PUBLISHED" ? "#F4F2ED" : "#111B2A"}">${count}</text>`;
+  }).join("");
+
+  // Document list with filter
+  const rev = (r) => r ? r.split(", ").map(v =>
+      `<span class="rev ${v.startsWith("C") ? "c" : v.startsWith("P") ? "p" : "x"}">${esc(v.length > 12 ? "file" : v)}</span>`).join(" ") : "";
+  function renderRows(onlyFindings) {
+    el("rows").innerHTML = cde.rows
+      .filter(r => !onlyFindings || r.findings.length)
+      .map(r => {
+        const name = r.doc_number
+          ? `<div class="mono">${esc(r.doc_number)}</div><div style="color:var(--muted)">${esc(r.title || "Not in register")}</div>`
+          : `<div class="mono">${esc(r.title)}</div><div style="color:var(--muted)">Free name in WIP</div>`;
+        const findings = r.findings.length
+          ? r.findings.map(f => `<span class="finding ${f.startsWith("Only in WIP") ? "info" : ""}">${esc(f)}</span>`).join("")
+          : `<span class="ok">OK</span>`;
+        return `<tr><td>${name}</td><td>${rev(r.WIP)}</td><td>${rev(r.SHARED)}</td><td>${rev(r.PUBLISHED)}</td><td>${rev(r.register)}</td><td>${findings}</td></tr>`;
+      }).join("");
+  }
+  el("filters").addEventListener("click", (e) => {
+    const btn = e.target.closest("button"); if (!btn) return;
+    el("filters").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    renderRows(btn.dataset.filter === "findings");
+  });
+  renderRows(false);
+
+  // Naming issues (click to open)
+  el("naming-sub").textContent = `${n.issues.length} of ${n.total} files in the flat sample project break the naming convention. Click a file to see why.`;
+  el("issues").innerHTML = n.issues.map(i =>
+    `<details><summary>${esc(i.filename)}</summary>${i.errors.map(e => `<p>${esc(e)}</p>`).join("")}</details>`).join("");
+</script>
+</body>
+</html>
