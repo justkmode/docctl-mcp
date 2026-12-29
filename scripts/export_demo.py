@@ -11,12 +11,14 @@ from datetime import datetime
 from pathlib import Path
 
 from docctl_mcp.config import SAMPLE_PROJECT, document_files
+from docctl_mcp.master import MASTER_FILE, build_master, read_csv, summarize
 from docctl_mcp.naming import check_naming
 from docctl_mcp.register import compare_folder_to_register, load_register
 from docctl_mcp.states import STATES, document_list, scan_states
 
 REPO = Path(__file__).resolve().parent.parent
 CDE_PROJECT = REPO / "sample_project_cde"
+DELIVERY_PROJECT = REPO / "sample_project_delivery"
 OUTPUT = REPO / "docs" / "demo" / "data.js"
 
 
@@ -32,8 +34,12 @@ def build_demo_data() -> dict:
     states = scan_states(CDE_PROJECT / "documents")
     rows = document_list(states, load_register(CDE_PROJECT / "register.csv"))
 
+    # 3. Master document list (read only here: the export never writes into the sample folder)
+    now = datetime.now().astimezone()
+    master = build_master(DELIVERY_PROJECT, read_csv(DELIVERY_PROJECT / MASTER_FILE), now.date().isoformat())
+
     return {
-        "generated": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M"),
+        "generated": now.strftime("%Y-%m-%d %H:%M"),
         "naming": {
             "project": "sample_project",
             "total": len(files),
@@ -46,6 +52,11 @@ def build_demo_data() -> dict:
             "counts": {state: len(states[state]) for state in STATES},
             "rows": rows,
             "with_findings": sum(1 for r in rows if r["findings"]),
+        },
+        "master": {
+            "project": "sample_project_delivery",
+            "summary": summarize(master, now.date().isoformat()),
+            "rows": master,
         },
     }
 

@@ -63,7 +63,8 @@ docctl-mcp automates these checks and lets AI assistants use them as tools:
 
 1. **Checks names** against the ISO 19650-style convention and explains exactly which field is wrong.
 2. **Compares the folder with the register** and finds unregistered files, missing files, revision mismatches and duplicate revisions.
-3. **Gives the results to an AI client** (Claude Desktop or a local Ollama model), which picks the right tool and explains the answer in plain language.
+3. **Builds a master document list** for a whole project folder: every file, its CDE state, a proposed correct name and findings, written as a CSV next to the documents. Columns the document controller fills in are kept on every run.
+4. **Gives the results to an AI client** (Claude Desktop or a local Ollama model), which picks the right tool and explains the answer in plain language.
 
 The naming convention:
 
@@ -214,6 +215,19 @@ $env:DOCCTL_PROJECT = "sample_project_cde"
 
 Every file is listed, also sketches in WIP with a free name, so the list gives a full overview.
 
+**Master document list:** point DocCtl at any project folder (for example a SharePoint folder synced to File Explorer):
+
+```powershell
+uv run python scripts/build_master.py "C:\path\to\your\project"
+```
+
+DocCtl finds every file in the folder and its sub-folders and writes two files into that folder:
+
+- `docctl_master.csv`: one row per file, with the name as uploaded, a **proposed correct name** (only when the fix is certain, for example a Windows copy `(1)` or lower-case letters), the CDE state taken from the folder name (WIP / SHARED / PUBLISHED), the discipline suggested from the role code, and findings.
+- `docctl_history.csv`: one line per day with the counts, as the start of a history over time.
+
+The document controller fills in the **human columns** once: `purpose` (deliverable, reference...), `needs_naming` (`no` for photos, minutes and other reference files), `discipline`, `deliverable_id` and `notes`. DocCtl never overwrites them. A file that disappears stays in the list, flagged "no longer in folder". Open the CSV in Google Sheets, LibreOffice or Excel. Try it on the included example, `sample_project_delivery/`, with 15 files across architecture, structural, MEP and logistics.
+
 **Fully offline with Ollama:** run `ollama serve` with the `qwen2.5:3b` model pulled, then:
 
 ```bash
@@ -225,7 +239,7 @@ This agent starts the server as a real MCP client, converts the tools into Ollam
 ## Tests and CI
 
 ```bash
-uv run pytest           # test suite (naming rules + register reconciliation)
+uv run pytest           # test suite (naming, register, CDE states, master list)
 uv run ruff check .     # lint
 ```
 
@@ -264,6 +278,8 @@ v0 is a proof of connection. Every run creates a new issue, which v1 will fix.
 - [x] **Real folders:** ignore system files (Thumbs.db, desktop.ini, Office lock files) and sub-folders; accept `.PDF`; recognise Windows copies like `(1)`
 - [x] **CDE states:** one document list across WIP, SHARED and PUBLISHED (P revisions shared, C revisions published)
 - [x] **Demo page:** dashboard and CDE document list on GitHub Pages (`docs/demo/`), data exported by `scripts/export_demo.py`
+- [x] **Master document list v1:** scan a whole project folder, propose correct names, keep the document controller's own columns, daily history (`scripts/build_master.py`)
+- [ ] **Deliverables v1:** a deliverables list with owner, YBL 18 phase and due date, then planned vs actual and expected dates
 - [ ] **Status codes:** check S/A status codes against P/C revisions
 - [ ] **n8n scheduled audit:** run `audit_folder` every night and write the results to Notion and Jira
 - [ ] **Model evaluation:** compare local models (Ollama + Hugging Face) on choosing the right tool and getting the answer right
@@ -275,4 +291,4 @@ Python 3.12 · MCP Python SDK v2 · uv · pytest · ruff · GitHub Actions · Ol
 ## About
 
 Built by [Justyna Krokowska](https://github.com/justkmode), Cloud & Automation Engineer, as a bridge between document control in construction and AI-powered automation.
-It grew out of [document-control-automated](https://github.com/justkmode/document-control-automated), my first Python script for scanning project folders and checking PDF information.
+It grew out of [document-control-automated](https://github.com/justkmode/document-control-automated), my first Python script for scanning project folders and checking PDF information.

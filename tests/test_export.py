@@ -15,3 +15,6 @@ def test_demo_data_uses_the_real_sample_projects():
     assert data["cde"]["counts"] == {"WIP": 3, "SHARED": 2, "PUBLISHED": 2}
     assert len(data["cde"]["rows"]) == 6
     assert data["cde"]["with_findings"] == 5
+    # Master document list of the delivery sample (read only: nothing is written)
+    assert data["master"]["summary"]["files"] == 15
+    assert len(data["master"]["rows"]) == 15

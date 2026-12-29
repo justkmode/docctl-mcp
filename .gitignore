@@ -12,3 +12,6 @@ wheels/
 # Secrets (local env files)
 .env
 .env.*
+
+# Daily counts written when you run build_master.py on the sample folder
+sample_project_delivery/docctl_history.csv

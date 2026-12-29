@@ -48,6 +48,13 @@
   .finding.info { border-color: #8FA7BD; color: var(--muted); }
   .ok { color:#2F7A6E; font-weight:600; }
 
+  .tag { display:inline-block; border-radius: 999px; padding: 1px 10px; font-size: 12px; background:#EFEDE8; color:var(--muted); white-space:nowrap; }
+  .tag.state-WIP { background:#E7ECE1; color:#3D4A33; }
+  .tag.state-SHARED { background:#DDF3EF; color:#1F5A52; }
+  .tag.state-PUBLISHED { background:var(--navy); color:var(--warm); }
+  .rename { color:#1F5A52; }
+  .manual { color:#8A5A22; }
+
   /* Naming issues */
   details { background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 8px; }
   summary { cursor:pointer; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
@@ -64,7 +71,7 @@
   <div class="wrap">
     <div class="eyebrow">Demo · ISO 19650 document control</div>
     <h1>DocCtl — Document Assistant</h1>
-    <p class="lead">An AI document controller for construction projects. It checks file names against ISO 19650-style rules and compares the project folders with the document register.</p>
+    <p class="lead">An AI document controller for construction projects. It turns a project folder into a master document list, checks file names against ISO 19650-style rules and compares the CDE folders with the document register.</p>
     <span class="badge">Sample data · <b>real results</b> from the DocCtl engine</span>
     <span class="badge" id="generated"></span>
     <span class="badge"><a href="https://github.com/justkmode/docctl-mcp">View the code on GitHub</a></span>
@@ -73,8 +80,21 @@
 
 <main class="wrap">
   <section>
-    <h2>Overview</h2>
-    <p class="sub">Two sample projects: one flat folder for naming checks, one with WIP / SHARED / PUBLISHED folders.</p>
+    <h2>Master document list</h2>
+    <p class="sub">DocCtl lists every file in the project folder and writes <span class="mono">docctl_master.csv</span> next to the documents. The document controller marks each file once (purpose, needs naming?), and DocCtl keeps those marks on every run.</p>
+    <div class="cards" id="master-cards"></div>
+    <div class="filters" id="master-filters" style="margin-top:16px"></div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>File as uploaded</th><th>Proposed name</th><th>State</th><th>Discipline</th><th>Purpose</th><th style="min-width:220px">Findings</th></tr></thead>
+        <tbody id="master-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>CDE states and naming checks</h2>
+    <p class="sub">Two more sample projects: a flat folder for naming checks, and one with WIP / SHARED / PUBLISHED folders.</p>
     <div class="cards" id="cards"></div>
     <div class="bar-wrap">
       <div class="label" style="color:var(--muted);font-size:14px;margin-bottom:8px">Files per CDE state</div>
@@ -161,6 +181,47 @@
     renderRows(btn.dataset.filter === "findings");
   });
   renderRows(false);
+
+  // Master document list: cards, discipline filter, table
+  const m = data.master, ms = m.summary;
+  el("master-cards").innerHTML = [
+    [ms.files, "files in the folder"],
+    [`${ms.names_ok}/${ms.needs_naming}`, "names OK (of files that need one)"],
+    [ms.with_findings, "files that need attention"],
+    [ms.files - ms.needs_naming, "reference files (no naming needed)"],
+  ].map(([num, label]) => `<div class="card"><div class="num">${num}</div><div class="label">${label}</div></div>`).join("");
+
+  const disciplines = [...new Set(m.rows.map(r => r.discipline).filter(Boolean))].sort();
+  const masterFilters = [["all", "All files"], ["attention", "Needs attention"], ...disciplines.map(d => [d, d])];
+  el("master-filters").innerHTML = masterFilters.map(([key, label], i) =>
+    `<button type="button" data-filter="${esc(key)}" aria-pressed="${i === 0}">${esc(label)}</button>`).join("");
+
+  function proposedCell(r) {
+    if (r.needs_naming === "no") return `<span style="color:var(--muted)">Not checked (${esc(r.purpose || "reference")})</span>`;
+    if (r.name_ok === "yes") return `<span class="ok">OK</span>`;
+    if (r.proposed_name) return `<span class="mono rename" style="white-space:normal;word-break:break-all">${esc(r.proposed_name)}</span>`;
+    return `<span class="manual">Needs a manual rename</span>`;
+  }
+  function renderMaster(filter) {
+    const order = { WIP: 0, SHARED: 1, PUBLISHED: 2 };
+    el("master-rows").innerHTML = [...m.rows]
+      .sort((a, b) => (order[a.state] ?? 3) - (order[b.state] ?? 3) || a.uploaded_name.localeCompare(b.uploaded_name))
+      .filter(r => filter === "all" || (filter === "attention" ? r.findings : r.discipline === filter))
+      .map(r => `<tr>
+          <td class="mono" style="white-space:normal;word-break:break-all;max-width:220px">${esc(r.uploaded_name)}</td>
+          <td>${proposedCell(r)}</td>
+          <td>${r.state ? `<span class="tag state-${r.state}">${r.state}</span>` : `<span class="tag">other folder</span>`}</td>
+          <td>${esc(r.discipline || "-")}</td>
+          <td>${esc(r.purpose || "-")}</td>
+          <td>${r.findings ? r.findings.split("; ").map(f => `<span class="finding">${esc(f)}</span>`).join("") : `<span class="ok">OK</span>`}</td>
+        </tr>`).join("");
+  }
+  el("master-filters").addEventListener("click", (e) => {
+    const btn = e.target.closest("button"); if (!btn) return;
+    el("master-filters").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    renderMaster(btn.dataset.filter);
+  });
+  renderMaster("all");
 
   // Naming issues (click to open)
   el("naming-sub").textContent = `${n.issues.length} of ${n.total} files in the flat sample project break the naming convention. Click a file to see why.`;
