@@ -1,5 +1,5 @@
 window.DOCCTL_DATA = {
-  "generated": "2026-12-29 20:31",
+  "generated": "2026-12-29 21:12",
   "naming": {
     "project": "sample_project",
     "total": 21,
@@ -360,7 +360,7 @@ window.DOCCTL_DATA = {
         "deliverable_id": "",
         "notes": "",
         "severity": "warning",
-        "findings": "C revision in SHARED - shared documents should have P revisions; IFC (issued for construction) belongs in PUBLISHED, not SHARED",
+        "findings": "C revision in SHARED - shared documents should have P revisions",
         "wip_only": "",
         "first_seen": "2026-12-29",
         "last_seen": "2026-12-29",

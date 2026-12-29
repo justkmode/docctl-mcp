@@ -22,14 +22,14 @@ Used now because the current (German) project works with them. Defined in `src/d
 | IFR | Issued for review | SHARED |
 | IFA | Issued for approval | SHARED |
 | IFT | Issued for tender | SHARED |
-| IFC | Issued for construction | PUBLISHED |
+| IFC | Issued for construction | SHARED or PUBLISHED (German project) |
 | AFC | Approved for construction | PUBLISHED |
 | ASB | As-built | PUBLISHED |
 
 Rules DocCtl applies:
 
 - **WIP:** no issue purpose expected. Naming problems are **info only** (nobody is asked to rename work in progress). Files that exist only in WIP are listed on the **WIP watchlist**.
-- **SHARED / PUBLISHED:** missing purpose = info; unknown code = warning; a code in the wrong state (for example IFC in SHARED) = warning.
+- **SHARED / PUBLISHED:** missing purpose = info; unknown code = warning; a code in the wrong state (for example IFR in PUBLISHED) = warning.
 
 ## To revisit later: ISO 19650 status codes (UK National Annex)
 

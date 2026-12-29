@@ -191,9 +191,14 @@ def test_unknown_issue_purpose_is_a_warning(tmp_path):
 
 
 def test_issue_purpose_in_the_wrong_state(tmp_path):
-    row = purpose_findings(tmp_path, "SHARED", "IFC")
-    assert "IFC (issued for construction) belongs in PUBLISHED, not SHARED" in row["findings"]
+    row = purpose_findings(tmp_path, "PUBLISHED", "IFR")
+    assert "IFR (issued for review) belongs in SHARED, not PUBLISHED" in row["findings"]
     assert row["severity"] == "warning"
+
+
+def test_ifc_is_allowed_in_shared(tmp_path):
+    """German project: IFC files can sit in SHARED (Justyna, 29 Dec 2026)."""
+    assert purpose_findings(tmp_path, "SHARED", "IFC")["findings"] == ""
 
 
 def test_published_with_ifc_is_fine(tmp_path):

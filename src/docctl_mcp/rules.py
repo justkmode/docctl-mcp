@@ -24,9 +24,10 @@ ISSUE_PURPOSES = {
 
 # Which issue purposes are expected in which CDE state.
 # WIP has no issue purpose yet: work in progress is not issued to anyone.
+# German project (Justyna, 29 Dec 2026): IFC files can also sit in SHARED.
 PURPOSES_BY_STATE = {
-    "SHARED": {"FYI", "IFR", "IFA", "IFT"},      # shared for information / review / approval / tender
-    "PUBLISHED": {"IFC", "AFC", "ASB"},          # authorised for use on site, or the as-built record
+    "SHARED": {"FYI", "IFR", "IFA", "IFT", "IFC"},   # information / review / approval / tender / construction
+    "PUBLISHED": {"IFC", "AFC", "ASB"},              # authorised for use on site, or the as-built record
 }
 
 # Severity of a finding (inspired by Clash iQ's C1-C3 classes):
