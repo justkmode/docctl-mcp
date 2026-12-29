@@ -226,7 +226,9 @@ DocCtl finds every file in the folder and its sub-folders and writes two files i
 - `docctl_master.csv`: one row per file, with the name as uploaded, a **proposed correct name** (only when the fix is certain, for example a Windows copy `(1)` or lower-case letters), the CDE state taken from the folder name (WIP / SHARED / PUBLISHED), the discipline suggested from the role code, and findings.
 - `docctl_history.csv`: one line per day with the counts, as the start of a history over time.
 
-The document controller fills in the **human columns** once: `purpose` (deliverable, reference...), `needs_naming` (`no` for photos, minutes and other reference files), `discipline`, `deliverable_id` and `notes`. DocCtl never overwrites them. A file that disappears stays in the list, flagged "no longer in folder". Open the CSV in Google Sheets, LibreOffice or Excel. Try it on the included example, `sample_project_delivery/`, with 15 files across architecture, structural, MEP and logistics.
+The document controller fills in the **human columns** once: `purpose` (deliverable, reference...), `issue_purpose` (IFR, IFA, IFC...), `needs_naming` (`no` for photos, minutes and other reference files), `discipline`, `deliverable_id` and `notes`. DocCtl never overwrites them.
+
+Every finding has a **severity**: `warning` needs action (a wrong name in SHARED, a P revision in PUBLISHED, an issue purpose in the wrong state such as IFC in SHARED), `info` is only good to know. Names in WIP are info only, and files that exist only in WIP appear on the **WIP watchlist**, because they will probably reach SHARED later. See [docs/status-codes.md](docs/status-codes.md) for the issue purposes, the ISO 19650 status codes and the stages per country. A file that disappears stays in the list, flagged "no longer in folder". Open the CSV in Google Sheets, LibreOffice or Excel. Try it on the included example, `sample_project_delivery/`, with 15 files across architecture, structural, MEP and logistics.
 
 **Fully offline with Ollama:** run `ollama serve` with the `qwen2.5:3b` model pulled, then:
 
@@ -279,6 +281,9 @@ v0 is a proof of connection. Every run creates a new issue, which v1 will fix.
 - [x] **CDE states:** one document list across WIP, SHARED and PUBLISHED (P revisions shared, C revisions published)
 - [x] **Demo page:** dashboard and CDE document list on GitHub Pages (`docs/demo/`), data exported by `scripts/export_demo.py`
 - [x] **Master document list v1:** scan a whole project folder, propose correct names, keep the document controller's own columns, daily history (`scripts/build_master.py`)
+- [x] **Issue purposes (M1.1):** `issue_purpose` column (IFR, IFA, IFC...) checked against the CDE state, severity (warning / info), WIP naming as info only, WIP watchlist
+- [ ] **Project profile (M1.2):** issue purposes, stages and checkpoints per project (German, Danish, French...)
+- [ ] **Excel working view (M1.3)** and **HTML report (M1.4)**
 - [ ] **Deliverables v1:** a deliverables list with owner, YBL 18 phase and due date, then planned vs actual and expected dates
 - [ ] **Status codes:** check S/A status codes against P/C revisions
 - [ ] **n8n scheduled audit:** run `audit_folder` every night and write the results to Notion and Jira

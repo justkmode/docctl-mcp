@@ -27,7 +27,8 @@ def main() -> None:
     s = update_master(folder)
     print(f"Master list written: {folder / MASTER_FILE}")
     print(f"  {s['files']} files | {s['names_ok']} of {s['needs_naming']} names OK"
-          f" | {s['with_findings']} with findings | {s['missing']} missing")
+          f" | {s['with_findings']} need action | {s['info_only']} info only"
+          f" | {s['wip_only']} on the WIP watchlist | {s['missing']} missing")
 
 
 if __name__ == "__main__":

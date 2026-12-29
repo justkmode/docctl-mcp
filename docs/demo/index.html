@@ -81,12 +81,12 @@
 <main class="wrap">
   <section>
     <h2>Master document list</h2>
-    <p class="sub">DocCtl lists every file in the project folder and writes <span class="mono">docctl_master.csv</span> next to the documents. The document controller marks each file once (purpose, needs naming?), and DocCtl keeps those marks on every run.</p>
+    <p class="sub">DocCtl lists every file in the project folder and writes <span class="mono">docctl_master.csv</span> next to the documents. The document controller marks each file once (purpose, issue purpose, needs naming?), and DocCtl keeps those marks on every run. <b>Warnings</b> need action; <b>info</b> is only good to know, for example files still in WIP.</p>
     <div class="cards" id="master-cards"></div>
     <div class="filters" id="master-filters" style="margin-top:16px"></div>
     <div class="table-scroll">
       <table>
-        <thead><tr><th>File as uploaded</th><th>Proposed name</th><th>State</th><th>Discipline</th><th>Purpose</th><th style="min-width:220px">Findings</th></tr></thead>
+        <thead><tr><th>File as uploaded</th><th>Proposed name</th><th>State</th><th>Issue purpose</th><th>Discipline</th><th style="min-width:220px">Findings</th></tr></thead>
         <tbody id="master-rows"></tbody>
       </table>
     </div>
@@ -187,12 +187,12 @@
   el("master-cards").innerHTML = [
     [ms.files, "files in the folder"],
     [`${ms.names_ok}/${ms.needs_naming}`, "names OK (of files that need one)"],
-    [ms.with_findings, "files that need attention"],
-    [ms.files - ms.needs_naming, "reference files (no naming needed)"],
+    [ms.with_findings, "files that need action"],
+    [ms.wip_only, "on the WIP watchlist (not shared yet)"],
   ].map(([num, label]) => `<div class="card"><div class="num">${num}</div><div class="label">${label}</div></div>`).join("");
 
   const disciplines = [...new Set(m.rows.map(r => r.discipline).filter(Boolean))].sort();
-  const masterFilters = [["all", "All files"], ["attention", "Needs attention"], ...disciplines.map(d => [d, d])];
+  const masterFilters = [["all", "All files"], ["attention", "Needs action"], ["watchlist", "WIP watchlist"], ...disciplines.map(d => [d, d])];
   el("master-filters").innerHTML = masterFilters.map(([key, label], i) =>
     `<button type="button" data-filter="${esc(key)}" aria-pressed="${i === 0}">${esc(label)}</button>`).join("");
 
@@ -206,14 +206,15 @@
     const order = { WIP: 0, SHARED: 1, PUBLISHED: 2 };
     el("master-rows").innerHTML = [...m.rows]
       .sort((a, b) => (order[a.state] ?? 3) - (order[b.state] ?? 3) || a.uploaded_name.localeCompare(b.uploaded_name))
-      .filter(r => filter === "all" || (filter === "attention" ? r.findings : r.discipline === filter))
+      .filter(r => filter === "all" || (filter === "attention" ? r.severity === "warning"
+        : filter === "watchlist" ? r.wip_only === "yes" : r.discipline === filter))
       .map(r => `<tr>
           <td class="mono" style="white-space:normal;word-break:break-all;max-width:220px">${esc(r.uploaded_name)}</td>
           <td>${proposedCell(r)}</td>
           <td>${r.state ? `<span class="tag state-${r.state}">${r.state}</span>` : `<span class="tag">other folder</span>`}</td>
+          <td>${r.issue_purpose ? `<span class="tag">${esc(r.issue_purpose)}</span>` : (r.state === "SHARED" || r.state === "PUBLISHED") && r.needs_naming !== "no" ? `<span style="color:var(--muted)">not set</span>` : "-"}</td>
           <td>${esc(r.discipline || "-")}</td>
-          <td>${esc(r.purpose || "-")}</td>
-          <td>${r.findings ? r.findings.split("; ").map(f => `<span class="finding">${esc(f)}</span>`).join("") : `<span class="ok">OK</span>`}</td>
+          <td>${r.findings ? r.findings.split("; ").map(f => `<span class="finding ${r.severity === "info" ? "info" : ""}">${esc(f)}</span>`).join("") : `<span class="ok">OK</span>`}</td>
         </tr>`).join("");
   }
   el("master-filters").addEventListener("click", (e) => {

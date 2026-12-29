@@ -9,6 +9,7 @@ from docctl_mcp.master import (
     read_csv,
     scan_folder,
     state_from_path,
+    summarize,
     update_master,
 )
 
@@ -65,7 +66,8 @@ def test_new_file_gets_defaults(tmp_path):
     assert row["doc_number"] == "NVN-JKR-ZZ-00-DR-A-0001" and row["revision"] == "P01"
     assert row["discipline"] == "Architecture"     # suggested from role code A
     assert row["needs_naming"] == "yes"            # default
-    assert row["name_ok"] == "yes" and row["findings"] == ""
+    assert row["name_ok"] == "yes"
+    assert row["wip_only"] == "yes" and row["severity"] == "info"   # on the WIP watchlist
     assert row["first_seen"] == row["last_seen"] == "2026-12-29"
 
 
@@ -142,3 +144,64 @@ def test_sample_delivery_project(tmp_path):
     rows = read_csv(copy / MASTER_FILE)
     reference = [r for r in rows if r["path"].startswith("Reference/")]
     assert reference and all(r["needs_naming"] == "no" for r in reference)  # triage kept
+
+
+# ---------------------------------------- M1.1: severity, WIP watchlist, issue purposes
+def test_wrong_name_in_wip_is_only_info(tmp_path):
+    make(tmp_path, "WIP/Section sketch v2.pdf")
+    row = build_master(tmp_path, [], "2026-12-29")[0]
+    assert row["name_ok"] == "no"
+    assert row["severity"] == "info"          # nobody is asked to rename work in progress
+
+
+def test_wrong_name_in_shared_is_a_warning(tmp_path):
+    make(tmp_path, "SHARED/Section sketch v2.pdf")
+    assert build_master(tmp_path, [], "2026-12-29")[0]["severity"] == "warning"
+
+
+def test_wip_watchlist_only_lists_documents_not_shared_yet(tmp_path):
+    make(tmp_path, "WIP/NVN-JKR-ZZ-00-DR-A-0001_P03.pdf",   # also in SHARED -> not on the watchlist
+         "SHARED/NVN-JKR-ZZ-00-DR-A-0001_P02.pdf",
+         "WIP/NVN-JKR-ZZ-00-DR-A-0002_P01.pdf")              # only in WIP -> watchlist
+    rows = by_path(build_master(tmp_path, [], "2026-12-29"))
+    assert rows["WIP/NVN-JKR-ZZ-00-DR-A-0001_P03.pdf"]["wip_only"] == ""
+    assert rows["WIP/NVN-JKR-ZZ-00-DR-A-0002_P01.pdf"]["wip_only"] == "yes"
+
+
+def purpose_findings(tmp_path, folder, purpose):
+    make(tmp_path, f"{folder}/{GOOD.replace('P01', 'C01') if folder == 'PUBLISHED' else GOOD}")
+    first = build_master(tmp_path, [], "2026-12-29")
+    first[0]["issue_purpose"] = purpose
+    return build_master(tmp_path, first, "2026-12-29")[0]
+
+
+def test_correct_issue_purpose_gives_no_finding(tmp_path):
+    row = purpose_findings(tmp_path, "SHARED", "ifr")          # lower case is accepted
+    assert row["findings"] == "" and row["issue_purpose"] == "IFR"
+
+
+def test_missing_issue_purpose_is_info(tmp_path):
+    row = purpose_findings(tmp_path, "SHARED", "")
+    assert "No issue purpose yet" in row["findings"] and row["severity"] == "info"
+
+
+def test_unknown_issue_purpose_is_a_warning(tmp_path):
+    row = purpose_findings(tmp_path, "SHARED", "XYZ")
+    assert "Unknown issue purpose 'XYZ'" in row["findings"] and row["severity"] == "warning"
+
+
+def test_issue_purpose_in_the_wrong_state(tmp_path):
+    row = purpose_findings(tmp_path, "SHARED", "IFC")
+    assert "IFC (issued for construction) belongs in PUBLISHED, not SHARED" in row["findings"]
+    assert row["severity"] == "warning"
+
+
+def test_published_with_ifc_is_fine(tmp_path):
+    assert purpose_findings(tmp_path, "PUBLISHED", "IFC")["findings"] == ""
+
+
+def test_summary_separates_action_from_info(tmp_path):
+    make(tmp_path, "WIP/sketch.pdf", "SHARED/sketch.pdf")
+    rows = build_master(tmp_path, [], "2026-12-29")
+    s = summarize(rows, "2026-12-29")
+    assert s["with_findings"] == 1 and s["info_only"] == 1 and s["wip_only"] == 1
